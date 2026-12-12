@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Principal - Simonetti</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --primary: #d32f2f;
+            --bg-body: #fdf2f2;
+            --white: #ffffff;
+            --text: #333;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+            --overlay: rgba(0, 0, 0, 0.6);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-body);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 60px;
+            box-sizing: border-box;
+        }
+
+        .user-info { font-weight: 600; font-size: 14px; z-index: 2; }
+        
+        .header-title { 
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-title .main-t {
+            font-size: 24px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-title .sub-t {
+            font-size: 14px;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+
+        .btn-sair {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid #ffffff;
+            color: #ffffff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            z-index: 2;
+        }
+
+        .container {
+            flex: 1;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            box-sizing: border-box;
+        }
+
+        .card-main {
+            background: var(--white);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: var(--shadow);
+            display: none; /* Começa escondido, JS mostra conforme nível */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+        .card-main i { font-size: 50px; margin-bottom: 15px; }
+        .card-main span { font-weight: 800; font-size: 18px; color: var(--text); text-transform: uppercase; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--overlay);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-content {
+            background: var(--white);
+            width: 100%;
+            max-width: 600px;
+            max-height: 85vh;
+            border-radius: 20px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            overflow-y: auto;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+            padding: 5px;
+        }
+        .close-modal:hover { color: var(--primary); }
+
+        .modal-header {
+            border-bottom: 2px solid var(--bg-body);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--primary);
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .btn-link {
+            background: #f9f9f9;
+            padding: 20px 10px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text);
+            text-align: center;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #eee;
+        }
+        .btn-link i { font-size: 30px; margin-bottom: 8px; }
+
+        footer { text-align: center; padding: 15px; font-size: 11px; color: #888; background: #fff; border-top: 1px solid #eee; }
+        
+        /* AJUSTE NO BANNER DE INSTALAÇÃO */
+        #installBanner {
+            display: none; /* Oculto por padrão */
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 9999;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 2px solid var(--primary);
+        }
+        
+        @media (max-width: 600px) {
+            .header-title .main-t { visibility: hidden; position: relative; }
+            .header-title .main-t::before { 
+                content: "Logística MS"; 
+                visibility: visible; 
+                position: absolute; 
+                left: 50%; 
+                transform: translateX(-50%);
+                font-size: 18px;
+            }
+            .header-title .sub-t { display: none; }
+            .container { padding: 15px; }
+            .modal-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="user-info">Olá, <strong id="userName">...</strong></div>
+    <div class="header-title">
+        <span class="main-t">Móveis Simonetti</span>
+        <span class="sub-t">Transformando Logística em Vantagem Competitiva.</span>
+    </div>    
+    <div class="user-section"><button class="btn-sair" id="btnSair">SAIR</button></div>
+</header>
+
+<div class="container" id="mainContainer">
+    <div class="card-main" id="cardExpedicao" onclick="openModal('modalExpedicao')">
+        <i>🚚</i><span>Expedição</span>
+    </div>
+
+    <div class="card-main" id="cardConferencia" onclick="openModal('modalConferencia')">
+        <i>✅</i><span>Conferência</span>
+    </div>
+
+    <div class="card-main" id="cardCadastros" onclick="openModal('modalCadastros')">
+        <i>📝</i><span>Cadastros</span>
+    </div>
+    
+    <div class="card-main" id="cardRegistro" onclick="openModal('modalRegistro')">
+        <i>‼️⚠️</i><span>Transferência / CENTRAIS</span>
+    </div>   
+    
+    <a href="checklist-frota.html" class="card-main" id="cardFrota">
+        <i>🛠️</i><span>Frota</span>
+    </a>
+
+    <a href="historico.html" class="card-main" id="cardAdminHist">
+        <i>📜</i><span>Histórico</span>
+    </a>
+        
+    <a href="gestao-usuarios.html" class="card-main" id="cardAdminAcesso">
+        <i>⚙️</i><span>Níveis de Acesso</span>
+    </a>
+        
+    <a href="pagamento.html" class="card-main" id="cardAdminAcessoPag">
+        <i>💰</i><span>Relatório de Pagamento</span>
+    </a>    
+</div>
+
+<div id="modalExpedicao" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <span class="close-modal" onclick="forceClose('modalExpedicao')">&times;</span>
+        <div class="modal-header">Expedição</div>
+        <div class="modal-grid" id="gridExpedicao">
+            <a href="cadastro-expedicao.html" class="btn-link" data-min="colaborador"><i>➕</i>Nova Expedição</a>
+            <a href="relatorio.html" class="btn-link" data-min="leitor"><i>📅</i>Expedição do Dia</a>
+            <a href="atribuir-carregamento.html" class="btn-link" data-min="colaborador"><i>🚛</i>Carregamento</a>
+            <a href="relatorio-exp.html" class="btn-link" data-min="colaborador"><i>📊</i>Relatórios</a>
+            <a href="div-carregamento.html" class="btn-link" data-min="colaborador"><i>📊</i>Divergências Local</a>
+        </div>
+    </div>
+</div>
+
+<div id="modalConferencia" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <span class="close-modal" onclick="forceClose('modalConferencia')">&times;</span>
+        <div class="modal-header">Recebimento</div>
+        <div class="modal-grid">
+            <a href="conferencia.html" class="btn-link"><i>📥</i>Validar Situação das Cargas</a>
+        </div>
+    </div>
+</div>
+
+<div id="modalCadastros" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <span class="close-modal" onclick="forceClose('modalCadastros')">&times;</span>
+        <div class="modal-header">Cadastros</div>
+        <div class="modal-grid">
+            <a href="veiculos.html" class="btn-link"><i>🚚</i>Veículos</a>
+            <a href="produtos.html" class="btn-link"><i>📦</i>Produtos</a>
+            <a href="gerenciar-destinos.html" class="btn-link"><i>📍</i>Destinos</a>
+            <a href="equipe.html" class="btn-link"><i>👷</i>Equipe de Carregamento</a>
+            <a href="cadastro-separadores.html" class="btn-link"><i>👥</i>Equipe de Separação</a>
+            <a href="cadastrar-conferente.html" class="btn-link"><i>👮‍♂️</i>Conferentes</a>
+        </div>
+    </div>
+</div>
+
+<div id="modalRegistro" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-content">
+        <span class="close-modal" onclick="forceClose('modalRegistro')">&times;</span>
+        <div class="modal-header">Transferência / CENTRAIS</div>
+        <div class="modal-grid" id="gridRegistro">
+            <a href="registro-astec.html" class="btn-link" data-nivel="usuario_admin"><i>📥</i>Criar Registro</a>
+            <a href="painel-astec.html" class="btn-link" data-nivel="astec_admin"><i>🔍</i>Consultar Registro</a>
+
+            <a href="dashboard-astec.html" class="btn-link" data-nivel="dashboard_view"><i>📊</i>Dashboard Registro 600</a>
+        </div>
+    </div>
+</div>   
+
+<div id="installBanner">
+    <span style="font-size: 15px; color: #333; display: block; margin-bottom: 12px; font-weight: bold;">Instale o App Logístico para acesso rápido!</span>
+    <button id="btnInstall" style="background: #d32f2f; color: #fff; border: none; padding: 12px 25px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; max-width: 200px;">INSTALAR AGORA</button>
+</div>
+    
+<footer>Móveis Simonetti - Logística - Developed by DB</footer>
+
+<script type="module" src="js/menu.js"></script>
+</body>
+</html>

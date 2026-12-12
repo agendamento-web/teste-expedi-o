@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro da Frota - Simonetti</title><link rel="stylesheet" href="frota.css">
+</head>
+<body>
+<header><a href="checklist-frota.html">⬅️</a><strong>Cadastro da Frota</strong></header>
+<main>
+<section>
+  <h2>Proprietário</h2>
+  <form id="formDono"><label>Nome <input id="nomeDono" required></label><button>Cadastrar proprietário</button></form>
+</section>
+<section>
+  <h2>Placa</h2>
+  <form id="formPlaca">
+    <label>Proprietário <select id="dono" required></select></label>
+    <label>Placa <input id="placa" maxlength="8" placeholder="ABC-1D23" required></label>
+    <label>Tipo <select id="tipo" required><option value="">Selecione</option><option>CAVALO</option><option>CARRETA</option><option>TRUCK</option><option>TOCO</option></select></label>
+    <button>Salvar placa</button>
+  </form>
+</section>
+<section><h2>Placas cadastradas</h2><div id="lista">Carregando...</div></section>
+</main>
+<script type="module" src="js/frota-cadastro.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+    function dados() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function isAdmin() {
+      return logado() && (dados().nivel == 'admin' || dados().funcao == 'admin');
+    }
+    function minhaCentral(destino) {
+      let c = dados().central;
+      return (c is list && destino in c) || (c is string && destino == c);
+    }
+    function podeVerViagem(destino) {
+      return dados().nivel == 'colaborador' || (dados().nivel == 'usuario' && minhaCentral(destino));
+    }
+
+    // ADMIN: acesso total
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // 1. USUÁRIOS: ninguém se promove nem troca a própria central
+    match /usuarios/{uId} {
+      allow read: if true; // o login por nome depende disso
+      allow create: if logado() && request.auth.uid == uId
+        && request.resource.data.nivel in ['usuario', 'leitor', 'colaborador', 'astec']
+        && request.resource.data.get('funcao', '') != 'admin';
+      allow update: if logado() && request.auth.uid == uId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nivel', 'funcao', 'central']);
+    }
+
+    // 2. EXPEDIÇÕES
+    match /expedicoes/{id} {
+      allow read: if logado();
+      allow create: if logado() && dados().nivel == 'colaborador';
+      allow update: if logado() && dados().nivel in ['colaborador', 'usuario'];
+    }
+
+    // 3. CONFERÊNCIA AVARIAS
+    match /avarias/{id} {
+      allow read: if logado();
+      allow create, update: if logado() && dados().nivel in ['colaborador', 'usuario'];
+    }
+
+    // 4. HISTÓRICO
+    match /historico/{id} {
+      allow read: if logado() && dados().nivel == 'colaborador';
+      allow create: if logado();
+      allow update, delete: if false;
+    }
+
+    // 5. CADASTROS (frota: só o admin grava, pela regra mestre)
+    match /{colecao}/{id} {
+      allow read: if logado() && colecao != 'checklists_veiculos';
+      allow write: if logado()
+        && !(colecao in ['usuarios', 'historico', 'checklists_veiculos', 'frota_veiculos', 'frota_proprietarios'])
+        && dados().nivel == 'colaborador';
+    }
+
+    // 6. REGISTROS ASTEC
+    match /registros_ocorrencias/{id} {
+      allow read: if logado();
+      allow create: if logado() && dados().nivel in ['usuario', 'colaborador'];
+      allow update, delete: if logado() && request.auth.uid == resource.data.uid;
+    }
+
+    // 7. LISTA DE PRODUTOS
+    match /produtos_lista/{id} {
+      allow read: if logado();
+    }
+
+    // 8. VIAGENS E CHECKLISTS
+    match /checklists_veiculos/{id} {
+      allow read: if logado() && podeVerViagem(resource.data.destino);
+      allow create: if logado() && dados().nivel == 'colaborador'
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.criadoPor == request.auth.uid;
+      // só finaliza uma vez, sem mudar placa nem destino
+      allow update: if logado() && podeVerViagem(resource.data.destino)
+        && resource.data.status == 'pendente'
+        && request.resource.data.status == 'finalizado'
+        && request.resource.data.finalizadoPor == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['status', 'recebido', 'temDiferenca', 'obs', 'finalizadoPor', 'finalizadoNome', 'finalizadoEm']);
+    }
+  }
+}

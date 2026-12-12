@@ -1,0 +1,14 @@
+:root{--primary:#d32f2f}
+body{font-family:'Segoe UI',sans-serif;background:#fdf2f2;margin:0;color:#333}
+header{background:var(--primary);color:#fff;padding:12px 16px;display:flex;gap:14px;align-items:center}
+header a{color:#fff;text-decoration:none;font-weight:700}
+header a.fim{margin-left:auto}
+main{max-width:700px;margin:auto;padding:12px}
+section{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h2{margin:0;font-size:18px;color:var(--primary)}
+label{display:block;font-weight:600;font-size:14px;margin-top:10px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:11px;margin-top:4px;border:1px solid #ccc;border-radius:5px;font:inherit;font-size:16px}
+button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:5px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+article{border-left:5px solid #2e7d32;background:#fafafa;padding:10px 12px;margin-top:10px;font-size:14px}
+article.problema{border-color:var(--primary)}
