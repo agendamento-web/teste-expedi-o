@@ -1,4 +1,4 @@
-// versão: checklist-frota-3
+// versão: checklist-frota-4
 const CACHE_NAME = "simonetti-" + Date.now();
 const urlsToCache = [
   "./",

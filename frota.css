@@ -12,3 +12,16 @@ button{width:100%;padding:13px;margin-top:14px;border:0;border-radius:5px;backgr
 button:disabled{opacity:.6}
 article{border-left:5px solid #2e7d32;background:#fafafa;padding:10px 12px;margin-top:10px;font-size:14px}
 article.problema{border-color:var(--primary)}
+header{justify-content:space-between;padding:15px 20px}
+header .titulo{font-size:18px;font-weight:800;text-transform:uppercase;text-align:center}
+.btn-sair{width:auto;margin:0;padding:6px 12px;background:rgba(255,255,255,.2);border:1px solid #fff}
+.combo{position:relative;font-weight:400}
+.combo select{position:absolute;bottom:0;left:50%;width:1px;height:1px;padding:0;opacity:0;pointer-events:none}
+.combo .combo-btn{margin-top:4px;text-align:left;background:#fff;color:#333;border:1px solid #ccc;font-weight:400;font-size:16px}
+.combo .combo-btn:disabled{background:#eee;color:#999;cursor:not-allowed}
+.combo-painel{position:absolute;z-index:20;left:0;right:0;background:#fff;border:1px solid #ccc;border-radius:6px;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.combo ul{list-style:none;margin:6px 0 0;padding:0;max-height:220px;overflow:auto}
+.combo li button{margin:0;background:#fff;color:#333;text-align:left;font-weight:400;border-radius:0;border-bottom:1px solid #eee}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.acoes button{flex:1}
+.cadastro{display:inline-block;margin-bottom:10px;color:var(--primary);font-weight:700}

@@ -2,8 +2,8 @@ import { db, auth } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { doc, getDoc, getDocs, setDoc, deleteDoc, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-const $ = (id) => document.getElementById(id);
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+import { $, esc, cabecalho, buscaSelect } from "./frota-comum.js";
+buscaSelect($("dono"));
 
 async function carregar() {
     const donos = (await getDocs(collection(db, "frota_proprietarios"))).docs.map(d => d.data().nome).sort();
@@ -23,6 +23,7 @@ onAuthStateChanged(auth, async (user) => {
     if (!user) { location.href = "index.html"; return; }
     const dados = (await getDoc(doc(db, "usuarios", user.uid))).data();
     if (dados?.nivel !== "admin") { location.href = "menu.html"; return; }
+    cabecalho(dados);
     executar(async () => {});
 });
 

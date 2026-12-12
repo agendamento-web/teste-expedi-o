@@ -5,8 +5,9 @@
 <title>Frota - Simonetti</title><link rel="stylesheet" href="frota.css">
 </head>
 <body>
-<header><a href="menu.html">⬅️</a><strong>Frota</strong><a class="fim" id="linkCadastro" href="frota-cadastro.html" hidden>Cadastro</a></header>
+<header><div><a href="menu.html">⬅️</a> Olá, <strong id="userName">...</strong></div><div class="titulo">Frota</div><button type="button" class="btn-sair" id="btnSair">SAIR</button></header>
 <main>
+<a class="cadastro" id="linkCadastro" href="frota-cadastro.html" hidden>⚙️ Cadastro de placas e proprietários</a>
 <section id="secPendente" hidden>
   <h2 id="tituloPendente"></h2>
   <label id="boxPendente">Viagem <select id="pendente"></select></label>
@@ -23,7 +24,7 @@
   <h2>Nova viagem</h2>
   <form id="formNova">
     <label>Placa (cavalo, truck ou toco) <select id="placa" required></select></label>
-    <label id="boxCarreta" hidden>Carreta que o cavalo está levando <select id="carreta"></select></label>
+    <label>Carreta que o cavalo está levando <select id="carreta" disabled></select></label>
     <label>Destino <select id="destino" required></select></label>
     <div id="enviados"></div>
     <button id="btnEnviar">Enviar viagem</button>
@@ -31,12 +32,17 @@
 </section>
 <section id="secHistorico" hidden>
   <h2>Histórico</h2>
-  <label>Data da viagem <input id="fData" type="date"></label>
-  <label>Placa (deixe a data vazia para ver tudo dela) <select id="fPlaca"></select></label>
+  <label>De <input id="fData" type="date"></label>
+  <label>Até <input id="fAte" type="date"></label>
+  <label>Placa (deixe o "De" vazio para ver tudo dela) <select id="fPlaca"></select></label>
   <button id="btnBuscar" type="button">Buscar</button>
+  <div class="acoes"><button id="btnPdf" type="button">Baixar PDF</button><button id="btnExcel" type="button">Baixar planilha</button></div>
   <div id="lista" aria-live="polite"></div>
 </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script type="module" src="js/checklist-frota.js"></script>
 </body>
 </html>

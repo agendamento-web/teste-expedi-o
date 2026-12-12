@@ -1,64 +1,128 @@
 import { db, auth, collection, addDoc, serverTimestamp } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { doc, getDoc, getDocs, query, where, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-const $ = (id) => document.getElementById(id);
-const hoje = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no horário local
-const br = (d) => d.split("-").reverse().join("/");
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const col = () => collection(db, "checklists_veiculos");
-let usuario, centrais = [], equipe = false, pendentes = [], atual = null;
-const veiculos = {};
+import { $, esc, cabecalho, buscaSelect } from "./frota-comum.js";
 
 // Itens e quantidades padrão: para mudar, edite aqui
 const ITENS = { "Cordas": 15, "Tapume": 4, "Gaiola": 1, "Cobertor": 3 };
-const campos = (prefixo, texto, valor) => Object.keys(ITENS).map((nome, i) =>
-    `<label>${texto(nome)} <input id="${prefixo}${i}" type="number" min="0" step="1" inputmode="numeric" value="${valor(nome)}" required></label>`).join("");
-const ler = (prefixo) => Object.fromEntries(Object.keys(ITENS).map((nome, i) => [nome, Number($(prefixo + i).value)]));
-const placasDe = (v) => esc(v.placa) + (v.carreta ? " + " + esc(v.carreta) : "");
-$("enviados").innerHTML = campos("e", n => n, n => ITENS[n]);
+const NOMES = Object.keys(ITENS);
+const STATUS = { pendente: "Aguardando central", conferido: "Aguardando retorno", finalizado: "Finalizado" };
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+const br = (d) => d.split("-").reverse().join("/");
+const col = () => collection(db, "checklists_veiculos");
+const placasDe = (v) => v.placa + (v.carreta ? " + " + v.carreta : "");
+const campos = (p, texto, valor) => NOMES.map((n, i) =>
+    `<label>${texto(n)} <input id="${p}${i}" type="number" min="0" step="1" inputmode="numeric" value="${valor(n)}" required></label>`).join("");
+const ler = (p) => Object.fromEntries(NOMES.map((n, i) => [n, Number($(p + i).value)]));
+const quantos = (v, etapa, n) => v[etapa]?.[n] ?? "-";
+let usuario, centrais = [], equipe = false, pendentes = [], atual, resultados = [];
+const veiculos = {};
 
-// A central (nível "usuario") só consulta os próprios destinos
-function consulta(...filtros) {
-    if (!equipe) filtros.push(where("destino", "in", centrais));
-    return getDocs(query(col(), ...filtros));
-}
+$("enviados").innerHTML = campos("e", n => n, n => ITENS[n]);
+["pendente", "placa", "carreta", "destino", "fPlaca"].forEach(id => buscaSelect($(id)));
+
+// A central só consulta os próprios destinos
+const consulta = (...filtros) => getDocs(query(col(), ...filtros, ...(equipe ? [] : [where("destino", "in", centrais)])));
 
 function mostrar(v) {
     atual = v;
     $("form").reset();
-    $("info").innerHTML = `<strong>${placasDe(v)}</strong> (${esc(v.tipo)}) para ${esc(v.destino)}, enviada em ${br(v.dia)}`;
-    $("itens").innerHTML = campos("r", n => `${n}: enviado ${Number(v.enviado[n])}. Quanto chegou?`, () => "");
+    const volta = v.status === "conferido";
+    $("info").innerHTML = `<strong>${esc(placasDe(v))}</strong> (${esc(v.tipo)}) para ${esc(v.destino)}, enviada em ${br(v.dia)}<br>Etapa: ${volta ? "conferência final em Pinheiros" : "conferência na central"}`;
+    $("itens").innerHTML = campos("r", n => `${n}: enviado ${Number(v.enviado[n])}${volta ? `, chegou na central ${Number(v.recebido[n])}. Quanto voltou?` : ". Quanto chegou?"}`, () => "");
+    $("btnSalvar").textContent = volta ? "Finalizar registro" : "Confirmar recebimento";
 }
 
-// Sempre começa pela viagem pendente mais antiga
 async function carregarPendentes() {
-    const snap = await consulta(where("status", "==", "pendente"));
-    pendentes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (a.criadoEm?.seconds || 0) - (b.criadoEm?.seconds || 0));
+    const snap = await consulta(equipe ? where("status", "in", ["pendente", "conferido"]) : where("status", "==", "pendente"));
+    // Retornos a finalizar primeiro; dentro de cada etapa, a mais antiga
+    pendentes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) =>
+        a.status.localeCompare(b.status) || (a.criadoEm?.seconds || 0) - (b.criadoEm?.seconds || 0));
     const tem = pendentes.length > 0;
     $("secPendente").hidden = !tem;
     $("semPendente").hidden = tem;
-    $("secHistorico").hidden = tem && !equipe; // central só consulta depois de finalizar tudo
+    $("secHistorico").hidden = tem && !equipe;
     if (!tem) return;
-    $("tituloPendente").textContent = `Viagem pendente (${pendentes.length})`;
+    $("tituloPendente").textContent = `Pendências (${pendentes.length})`;
     $("pendente").innerHTML = pendentes.map((v, i) =>
-        `<option value="${i}">${placasDe(v)} - ${esc(v.destino)} - ${br(v.dia)}</option>`).join("");
+        `<option value="${i}">${esc(placasDe(v))} - ${esc(v.destino)} - ${br(v.dia)} - ${STATUS[v.status]}</option>`).join("");
     mostrar(pendentes[0]);
 }
+
+async function buscar() {
+    const de = $("fData").value, ate = $("fAte").value || de, placa = $("fPlaca").value;
+    resultados = [];
+    if (!de && !placa) { $("lista").textContent = "Escolha um período ou uma placa."; return; }
+    $("lista").textContent = "Carregando...";
+    try {
+        const snaps = await Promise.all(de
+            ? [consulta(where("dia", ">=", de), where("dia", "<=", ate))]
+            : [consulta(where("placa", "==", placa)), consulta(where("carreta", "==", placa))]);
+        resultados = snaps.flatMap(s => s.docs).map(d => d.data())
+            .filter(c => !placa || c.placa === placa || c.carreta === placa)
+            .sort((a, b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
+        $("lista").innerHTML = resultados.map(c => {
+            const difere = NOMES.some(n => ["recebido", "retorno"].some(e => c[e] && c[e][n] !== c.enviado[n]));
+            return `<article class="${difere ? "problema" : ""}">
+                <strong>${esc(placasDe(c))}</strong> para ${esc(c.destino)}<br>${br(c.dia)}, ${STATUS[c.status]}${difere ? " (há diferença)" : ""}
+                ${NOMES.map(n => `<div>${n}: enviado ${esc(quantos(c, "enviado", n))}, na central ${esc(quantos(c, "recebido", n))}, retorno ${esc(quantos(c, "retorno", n))}</div>`).join("")}
+                ${c.obs ? `<div>Central: ${esc(c.obs)}</div>` : ""}${c.obsFinal ? `<div>Final: ${esc(c.obsFinal)}</div>` : ""}
+            </article>`;
+        }).join("") || "Nenhum registro encontrado.";
+    } catch (e) {
+        console.error(e);
+        $("lista").textContent = "Erro ao buscar. Se for o primeiro uso, veja no console (F12) o link para criar o índice.";
+    }
+}
+
+const linhas = () => resultados.map(c => ({
+    "Data": br(c.dia), "Status": STATUS[c.status], "Placa": c.placa, "Carreta": c.carreta || "",
+    "Proprietário": c.proprietario || "", "Destino": c.destino
+}));
+const obsDe = (c) => [c.obs, c.obsFinal].filter(Boolean).join(" / ");
+
+$("btnExcel").onclick = () => {
+    if (!resultados.length) return alert("Faça uma busca com resultados primeiro.");
+    const dados = linhas().map((l, i) => {
+        const c = resultados[i];
+        NOMES.forEach(n => [["enviado", "enviado"], ["recebido", "central"], ["retorno", "retorno"]]
+            .forEach(([etapa, nome]) => l[`${n} ${nome}`] = c[etapa]?.[n] ?? ""));
+        return { ...l, "Observações": obsDe(c) };
+    });
+    const livro = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(livro, XLSX.utils.json_to_sheet(dados), "Frota");
+    XLSX.writeFile(livro, `frota-${hoje()}.xlsx`);
+};
+
+$("btnPdf").onclick = () => {
+    if (!resultados.length) return alert("Faça uma busca com resultados primeiro.");
+    const pdf = new jspdf.jsPDF({ orientation: "landscape" });
+    pdf.text("Móveis Simonetti - Controle de Frota", 14, 14);
+    pdf.setFontSize(9);
+    pdf.text("Quantidades: enviado / central / retorno", 14, 20);
+    const base = linhas();
+    pdf.autoTable({
+        startY: 24, styles: { fontSize: 8 }, headStyles: { fillColor: [211, 47, 47] },
+        head: [[...Object.keys(base[0]), ...NOMES, "Observações"]],
+        body: base.map((l, i) => [...Object.values(l),
+            ...NOMES.map(n => ["enviado", "recebido", "retorno"].map(e => quantos(resultados[i], e, n)).join(" / ")),
+            obsDe(resultados[i])])
+    });
+    pdf.save(`frota-${hoje()}.pdf`);
+};
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) { location.href = "index.html"; return; }
     try {
         const dados = (await getDoc(doc(db, "usuarios", user.uid))).data() || {};
         if (!["admin", "colaborador", "usuario"].includes(dados.nivel)) { location.href = "menu.html"; return; }
+        cabecalho(dados);
         usuario = { uid: user.uid, ...dados };
         equipe = dados.nivel !== "usuario";
         centrais = [].concat(dados.central || []);
         if (!equipe && !centrais.length) return alert("Seu usuário não tem central vinculada. Fale com o administrador.");
-        $("boxPendente").hidden = !equipe;
-        $("secNova").hidden = !equipe;
-        $("btnExcluir").hidden = dados.nivel !== "admin";
+        $("boxPendente").hidden = $("secNova").hidden = !equipe;
+        $("btnExcluir").hidden = $("linkCadastro").hidden = dados.nivel !== "admin";
 
         (await getDocs(collection(db, "frota_veiculos"))).forEach(d => veiculos[d.id] = d.data());
         const opcoes = (filtro) => Object.keys(veiculos).filter(p => filtro(veiculos[p])).sort()
@@ -66,12 +130,11 @@ onAuthStateChanged(auth, async (user) => {
         $("placa").innerHTML = `<option value="">Selecione</option>` + opcoes(v => v.tipo !== "CARRETA");
         $("carreta").innerHTML = `<option value="">Selecione</option>` + opcoes(v => v.tipo === "CARRETA");
         $("fPlaca").innerHTML = `<option value="">Todas</option>` + opcoes(() => true);
-        $("linkCadastro").hidden = dados.nivel !== "admin";
         if (equipe) {
             const destinos = (await getDocs(collection(db, "destinos"))).docs.map(d => d.data().nome).filter(Boolean).sort();
             $("destino").innerHTML = `<option value="">Selecione</option>` + destinos.map(n => `<option>${esc(n)}</option>`).join("");
         }
-        $("fData").value = hoje();
+        $("fData").value = $("fAte").value = hoje();
         await carregarPendentes();
         buscar();
     } catch (e) {
@@ -80,7 +143,6 @@ onAuthStateChanged(auth, async (user) => {
     }
 });
 
-// Executa uma gravação, avisa o resultado e recarrega as pendências
 async function gravar(acao, mensagem) {
     try {
         await acao();
@@ -95,13 +157,13 @@ async function gravar(acao, mensagem) {
     }
 }
 
-// Cavalo exige a carreta; truck e toco usam uma placa só
-$("placa").onchange = () => {
+// A carreta só libera quando a placa é de um cavalo
+$("placa").addEventListener("change", () => {
     const cavalo = veiculos[$("placa").value]?.tipo === "CAVALO";
-    $("boxCarreta").hidden = !cavalo;
-    $("carreta").required = cavalo;
     $("carreta").value = "";
-};
+    $("carreta").disabled = !cavalo;
+    $("carreta").required = cavalo;
+});
 
 $("formNova").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -112,54 +174,26 @@ $("formNova").addEventListener("submit", async (e) => {
         destino: $("destino").value, enviado: ler("e"), status: "pendente", dia: hoje(),
         criadoPor: usuario.uid, criadoNome: usuario.nome || "", criadoEm: serverTimestamp()
     }), "Viagem enviada!");
-    if (ok) { e.target.reset(); $("placa").onchange(); }
+    if (ok) { e.target.reset(); $("carreta").disabled = true; }
     $("btnEnviar").disabled = false;
 });
 
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("btnSalvar").disabled = true;
-    const recebido = ler("r");
-    await gravar(() => updateDoc(doc(db, "checklists_veiculos", atual.id), {
-        status: "finalizado", recebido,
-        temDiferenca: Object.keys(ITENS).some(n => recebido[n] !== atual.enviado[n]),
-        obs: $("obs").value.trim(),
-        finalizadoPor: usuario.uid, finalizadoNome: usuario.nome || "", finalizadoEm: serverTimestamp()
-    }), "Recebimento registrado!");
+    const volta = atual.status === "conferido", quem = { uid: usuario.uid, nome: usuario.nome || "" };
+    const dados = volta
+        ? { status: "finalizado", retorno: ler("r"), obsFinal: $("obs").value.trim(),
+            finalizadoPor: quem.uid, finalizadoNome: quem.nome, finalizadoEm: serverTimestamp() }
+        : { status: "conferido", recebido: ler("r"), obs: $("obs").value.trim(),
+            conferidoPor: quem.uid, conferidoNome: quem.nome, conferidoEm: serverTimestamp() };
+    await gravar(() => updateDoc(doc(db, "checklists_veiculos", atual.id), dados), volta ? "Registro finalizado!" : "Recebimento registrado!");
     $("btnSalvar").disabled = false;
 });
 
-$("pendente").onchange = (e) => mostrar(pendentes[e.target.value]);
+$("pendente").addEventListener("change", (e) => mostrar(pendentes[e.target.value]));
+$("btnBuscar").onclick = buscar;
 $("btnExcluir").onclick = () => {
     if (confirm(`Excluir a viagem da placa ${atual.placa}?`))
         gravar(() => deleteDoc(doc(db, "checklists_veiculos", atual.id)), "Viagem excluída.");
 };
-
-// Busca só o necessário: por dia, ou pela placa quando a data está vazia
-async function buscar() {
-    const dia = $("fData").value, placa = $("fPlaca").value;
-    if (!dia && !placa) { $("lista").textContent = "Escolha uma data ou uma placa."; return; }
-    $("lista").textContent = "Carregando...";
-    try {
-        // Sem data, procura a placa tanto como veículo quanto como carreta
-        const filtros = dia ? [where("dia", "==", dia)] : [where("placa", "==", placa), where("carreta", "==", placa)];
-        const snaps = await Promise.all(filtros.map(f => consulta(f)));
-        const lista = snaps.flatMap(s => s.docs).map(d => d.data())
-            .filter(c => c.status === "finalizado" && (!placa || c.placa === placa || c.carreta === placa))
-            .sort((a, b) => (b.criadoEm?.seconds || 0) - (a.criadoEm?.seconds || 0));
-        $("lista").innerHTML = lista.map(c => `
-          <article class="${c.temDiferenca ? "problema" : ""}">
-            <strong>${placasDe(c)}</strong> para ${esc(c.destino)}<br>
-            ${br(c.dia)}, recebido por ${esc(c.finalizadoNome)}
-            ${Object.keys(c.enviado).map(n => {
-                const dif = c.recebido[n] - c.enviado[n];
-                return `<div>${esc(n)}: enviado ${Number(c.enviado[n])}, chegou ${Number(c.recebido[n])}${dif ? ` <strong>(${dif < 0 ? "faltou " + -dif : "sobrou " + dif})</strong>` : ""}</div>`;
-            }).join("")}
-            ${c.obs ? `<div>Obs.: ${esc(c.obs)}</div>` : ""}
-          </article>`).join("") || "Nenhum checklist encontrado.";
-    } catch (e) {
-        console.error(e);
-        $("lista").textContent = "Erro ao buscar. Tente novamente.";
-    }
-}
-$("btnBuscar").onclick = buscar;

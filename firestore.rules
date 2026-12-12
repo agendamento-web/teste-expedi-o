@@ -80,13 +80,18 @@ service cloud.firestore {
       allow create: if logado() && dados().nivel == 'colaborador'
         && request.resource.data.status == 'pendente'
         && request.resource.data.criadoPor == request.auth.uid;
-      // só finaliza uma vez, sem mudar placa nem destino
+      // etapa 1: a central confere
       allow update: if logado() && podeVerViagem(resource.data.destino)
-        && resource.data.status == 'pendente'
-        && request.resource.data.status == 'finalizado'
+        && resource.data.status == 'pendente' && request.resource.data.status == 'conferido'
+        && request.resource.data.conferidoPor == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['status', 'recebido', 'obs', 'conferidoPor', 'conferidoNome', 'conferidoEm']);
+      // etapa 2: Pinheiros finaliza
+      allow update: if logado() && dados().nivel == 'colaborador'
+        && resource.data.status == 'conferido' && request.resource.data.status == 'finalizado'
         && request.resource.data.finalizadoPor == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-             ['status', 'recebido', 'temDiferenca', 'obs', 'finalizadoPor', 'finalizadoNome', 'finalizadoEm']);
+             ['status', 'retorno', 'obsFinal', 'finalizadoPor', 'finalizadoNome', 'finalizadoEm']);
     }
   }
 }
