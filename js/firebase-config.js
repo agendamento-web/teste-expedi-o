@@ -1,10 +1,10 @@
 const firebaseConfig = {
-  apiKey: "AIzaSyAKRgavF1F0P7NUq6jGsUcPTFU_JA1erDM",
-  authDomain: "logistica-e2b0b.firebaseapp.com",
-  projectId: "logistica-e2b0b",
-  storageBucket: "logistica-e2b0b.firebasestorage.app",
-  messagingSenderId: "877060824520",
-  appId: "1:877060824520:web:f477f542d689d2b8b5f4fd"
+  apiKey: "AIzaSyD_ujMrl3g-IwHeplUUwN7LBMhIGueuALg",
+  authDomain: "teste-expedicao-b9c5d.firebaseapp.com",
+  projectId: "teste-expedicao-b9c5d",
+  storageBucket: "teste-expedicao-b9c5d.firebasestorage.app",
+  messagingSenderId: "651458057986",
+  appId: "1:651458057986:web:5cb55d34ef49e1e9df141b"
 };
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
