@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Trocas - Simonetti</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root { --primary: #d32f2f; --bg-body: #fdf2f2; --white: #fff; --text: #333; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); margin: 0; padding: 0; color: var(--text); }
+        
+        header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; height: 60px; box-sizing: border-box; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .btn-back { color: white; text-decoration: none; font-size: 20px; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px; }
+        .btn-sair { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        .container { padding: 15px; max-width: 1200px; margin: auto; }
+        .card { background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        
+        .grid-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 10px; font-weight: bold; color: var(--primary); margin-bottom: 4px; text-transform: uppercase; }
+        input, select, textarea { padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+
+        .item-row { border-left: 6px solid var(--primary); padding: 15px; background: #fff; margin-bottom: 15px; border-radius: 8px; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .grid-destino { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .grid-produto { display: grid; grid-template-columns: 1.5fr 0.8fr 2fr 1fr 60px; gap: 8px; align-items: end; }
+        
+        .btn-remove { position: absolute; right: 8px; top: 8px; color: #ff5252; cursor: pointer; border: none; background: none; font-size: 20px; }
+
+        .acoes-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .btn-add { background: #2e7d32; color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-save { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; font-size: 16px; margin-top: 10px; }
+        .btn-update { background: #1976d2; color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 48%; font-size: 16px; margin-top: 10px; }
+        .btn-cancel { background: #757575; color: white; border: none; padding: 15px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 48%; font-size: 16px; margin-top: 10px; }
+
+        .filtros-tabela { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 15px; background: #f9f9f9; padding: 10px; border-radius: 6px; flex-wrap: wrap; }
+        .export-btns { margin-top: 10px; display: flex; gap: 10px; }
+        .btn-export { padding: 8px 12px; border-radius: 4px; border: none; cursor: pointer; color: white; font-weight: bold; font-size: 12px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #eee; padding: 10px; text-align: left; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 100%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+
+        .badge-aguardando-confirmação { background: #fff3e0; color: #ef6c00; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+        .badge-finalizado { background: #e8f5e9; color: #2e7d32; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 10px; }
+
+        @media (max-width: 768px) {
+            .grid-produto, .grid-destino { grid-template-columns: 1fr; }
+        }
+
+        .lista-sugestoes {
+            position: absolute;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            max-height: 220px;
+            overflow-y: auto;
+            width: 100%;
+            z-index: 999;
+            display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .lista-sugestoes div {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .lista-sugestoes div:hover,.lista-sugestoes.ativo {
+            background: #d32f2f;
+            color: white;
+        }
+        .lista-sugestoes div:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <a href="menu.html" class="btn-back">←</a>
+        <span id="userName">...</span>
+    </div>
+    <div style="font-weight: bold;">OCORRÊNCIAS</div>
+    <button class="btn-sair" id="btnSair">SAIR</button>
+</header>
+
+<div class="container">
+    <div class="card">
+        <div class="grid-campos">
+            <div class="form-group">
+                <label>Data</label>
+                <input type="date" id="regData">
+            </div>
+            <div class="form-group">
+                <label>Central (Origem)</label>
+                <select id="regCentral"></select>
+            </div>
+            <div class="form-group">
+                <label>Destino</label>
+                <input type="number" id="regDestino" value="600" style="background: #eee; font-weight: bold;" readonly>
+            </div>
+            <div class="form-group">
+                <label>Nº Transf.</label>
+                <input type="number" id="regTransf">
+            </div>
+        </div>
+    </div>
+
+    <div id="areaItens"></div>
+
+    <div class="acoes-topo">
+        <button class="btn-add" onclick="adicionarLinhaItem()">+ PRODUTO</button>
+    </div>
+    
+    <div id="containerBotoes">
+        <button class="btn-save" id="btnSalvar">SALVAR</button>
+    </div>
+
+    <div class="card" style="margin-top: 30px;">
+        <h3 style="color: var(--primary); margin-top: 0;">LANÇAMENTOS</h3>
+        
+        <div class="filtros-tabela">
+            <div class="form-group">
+                <label>De:</label>
+                <input type="date" id="filtroInicio">
+            </div>
+            <div class="form-group">
+                <label>Até:</label>
+                <input type="date" id="filtroFim">
+            </div>
+
+            <!-- NOVO CAMPO DE BUSCA AQUI -->
+            <div class="form-group" style="flex: 1; min-width: 200px;">
+                <label>Pesquisar (Nome ou Transf.)</label>
+                <input type="text" id="buscaRapida" placeholder="Ex: João ou 12345..." style="border: 1px solid var(--primary);">
+            </div>
+            
+            <button class="btn-add" id="btnFiltrar" style="height: 42px;">BUSCAR</button>
+        </div>
+
+        <div class="export-btns">
+            <button class="btn-export" style="background:#1b5e20" onclick="exportarRelatorio('excel')">EXCEL (Selecionados)</button>
+            <button class="btn-export" style="background:#b71c1c" onclick="exportarRelatorio('pdf')">PDF (Selecionados)</button>
+        </div>
+
+        <div style="overflow-x: auto; margin-top: 15px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="checkTodos" onclick="marcarTodos(this.checked)"></th>
+                        <th>DATA</th>
+                        <th>TRANSF.</th>
+                        <th>COLABORADOR</th>
+                        <th>ITENS</th>
+                        <th>STATUS</th>
+                        <th>AÇÕES</th>
+                    </tr>
+                </thead>
+                <tbody id="listaRegistros"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="modalItens" class="modal" onclick="if(event.target==this) this.style.display='none'">
+    <div class="modal-content">
+        <h3 style="color: var(--primary); margin-top: 0;">Detalhes do Registro</h3>
+        <div id="conteudoModal"></div>
+        <button class="btn-save" onclick="document.getElementById('modalItens').style.display='none'">FECHAR</button>
+    </div>
+</div>
+
+<script type="module" src="js/registro-astec.js"></script>
+</body>
+</html>

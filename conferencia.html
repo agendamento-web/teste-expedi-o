@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conferência de Destino - Simonetti</title>
+    <style>
+        :root { --primary: #d32f2f; --bg-body: #fdf2f2; --white: #fff; --text: #333; --success: #2e7d32; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); margin: 0; padding: 0; color: var(--text); }
+        
+        header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .btn-back { color: white; text-decoration: none; font-size: 20px; }
+        .btn-sair { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        .container { padding: 20px; max-width: 1000px; margin: auto; }
+        .card { background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        
+        h2 { color: var(--primary); margin-top: 0; font-size: 16px; border-bottom: 2px solid var(--bg-body); padding-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+
+        .filter-group { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 15px; background: #f9f9f9; padding: 10px; border-radius: 6px; }
+        .filter-group div { flex: 1; }
+        .filter-group label { font-size: 11px; font-weight: bold; color: #666; display: block; }
+        .filter-group input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+        .btn-search { background: var(--primary); color: white; border: none; padding: 9px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        .grid-cargas { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+        .item-carga { background: white; border: 1px solid #ddd; padding: 15px; border-radius: 8px; border-left: 5px solid var(--primary); }
+        .item-carga.finalizado { border-left: 5px solid var(--success); opacity: 0.9; }
+        
+        .info-p { margin: 4px 0; font-size: 13px; }
+        .badge-data { background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+
+        .btn-confirmar { width: 100%; background: var(--success); color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-imprimir { width: 100%; background: #b71c1c; color: white; border: none; padding: 10px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 95%; max-width: 500px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .modal-content input, .modal-content textarea, .modal-content select { width: 100%; padding: 10px; margin-top: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+
+        .item-avaria-card { background: #fdfdfd; border: 1px solid #e0e0e0; padding: 15px; border-radius: 6px; margin-top: 15px; border-left: 4px solid var(--primary); }
+        .remove-item { color: var(--primary); cursor: pointer; font-size: 11px; font-weight: bold; float: right; }
+        .btn-add-item { background: #1976d2; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; width: 100%; margin: 15px 0; font-weight: bold; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 25px; }
+        .btn-cancel { background: #757575; color: white; border: none; flex: 1; padding: 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-save-avaria { background: var(--primary); color: white; border: none; flex: 2; padding: 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        
+        .loading-overlay { display: none; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.8); z-index: 10; justify-content: center; align-items: center; font-weight: bold; color: var(--primary); }
+        
+        @media (max-width: 600px) { .filter-group { flex-direction: column; align-items: stretch; } }
+
+        .lista-sugestoes {
+            position: absolute;
+            background: white;
+            border: 1px solid #ccc;
+            border-top: none;
+            max-height: 220px;
+            overflow-y: auto;
+            width: 100%;
+            z-index: 999;
+            display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 0 0 4px 4px;
+         }
+         .lista-sugestoes div {
+             padding: 8px 12px;
+             cursor: pointer;
+             border-bottom: 1px solid #f0f0f0;
+             font-size: 13px;
+         }
+         .lista-sugestoes div:hover,.lista-sugestoes.ativo {
+             background: #d32f2f;
+             color: white;
+         }
+         .lista-sugestoes div:last-child {
+             border-bottom: none;
+         }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <a href="menu.html" class="btn-back">⬅️</a>
+        <span>Bem-vindo, <strong id="userName">...</strong></span>
+    </div>
+    <button class="btn-sair" id="btnSair">SAIR</button>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2>🚚 CARGAS EM TRÂNSITO (PENDENTES)</h2>
+        <div class="grid-cargas" id="listaCargas">
+            <p style="text-align:center; width:100%;">Buscando expedições...</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>✅ HISTÓRICO DE RECEBIMENTOS</h2>
+        
+        <div class="filter-group">
+            <div>
+                <label>Data Inicial:</label>
+                <input type="date" id="dataInicio">
+            </div>
+            <div>
+                <label>Data Final:</label>
+                <input type="date" id="dataFim">
+            </div>
+            <button class="btn-search" id="btnFiltrarHistorico">🔍 BUSCAR</button>
+        </div>
+
+        <div class="grid-cargas" id="listaHistorico">
+            <p style="text-align:center; width:100%; color: #999;">Selecione o período para visualizar.</p>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="modalConferencia">
+    <div class="modal-content">
+        <div class="loading-overlay" id="loadingModal">PROCESSANDO...</div>
+        
+        <h3 style="margin-top:0; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 10px;">Conferência de Recebimento</h3>
+        <div id="detalheCarga" style="font-size: 12px; color: #444; background: #f5f5f5; padding: 12px; border-radius: 6px; line-height: 1.6;"></div>
+        
+        <div style="margin-top: 15px;">
+            <label style="font-size: 14px; font-weight: bold;">Status da Carga:</label>
+            <select id="selectAvaria" onchange="toggleCamposAvaria()">
+                <option value="nao">✅ CARGA 100% OK</option>
+                <option value="sim">⚠️ POSSUI DIVERGÊNCIA</option>
+            </select>
+        </div>
+
+        <div id="containerAvarias" style="display: none;">
+            <div id="listaItensAvaria"></div>
+            <button class="btn-add-item" id="btnAddItem">+ ADICIONAR ITEM</button>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-cancel" id="btnCancelar">CANCELAR</button>
+            <button class="btn-save-avaria" id="btnFinalizar">FINALIZAR BAIXA</button>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="js/conferencia.js"></script>
+</body>
+</html>

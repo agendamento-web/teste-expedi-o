@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel ASTEC - Simonetti</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root { --primary: #d32f2f; --bg-body: #fdf2f2; --white: #fff; --text: #333; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); margin: 0; padding: 0; color: var(--text); }
+        
+        header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; height: 60px; box-sizing: border-box; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .btn-back { color: white; text-decoration: none; font-size: 20px; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px; }
+        
+        .container { padding: 15px; max-width: 1200px; margin: auto; }
+        
+        /* Glassmorphism Card para Filtros */
+        .card-filtros { 
+            background: rgba(255, 255, 255, 0.8); 
+            backdrop-filter: blur(10px);
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .grid-filtros { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 15px; 
+            align-items: end;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        label { font-size: 11px; font-weight: bold; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; }
+        input { padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+
+        .btn-busca { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-busca:hover { background: #b71c1c; }
+
+        /* Estilo da Tabela Responsiva com Rolagem Lateral */
+        .tabela-container { 
+            background: white; 
+            border-radius: 12px; 
+            overflow-x: auto; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); 
+            -webkit-overflow-scrolling: touch;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background: #f8f9fa; }
+        th { padding: 15px; text-align: left; color: #666; font-weight: 600; border-bottom: 2px solid #eee; }
+        td { padding: 15px; border-bottom: 1px solid #eee; }
+        tr:hover { background: #fff9f9; }
+
+        .badge-status { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-aguardando-confirmação { background: #fff3e0; color: #ef6c00; }
+        .status-finalizado { background: #e8f5e9; color: #2e7d32; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: white; padding: 25px; border-radius: 12px; width: 100%; max-width: 700px; max-height: 85vh; overflow-y: auto; }
+
+        @media (max-width: 768px) {
+            th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { display: none; } 
+            .grid-filtros { grid-template-columns: 1fr; }
+            table { min-width: 600px; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <a href="menu.html" class="btn-back">←</a>
+        <span id="userName">CARREGANDO...</span>
+    </div>
+    <div style="font-weight: bold; letter-spacing: 1px;">CONSULTA ASTEC</div>
+    <div>
+        <button id="btnSair" style="background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;">SAIR</button>
+    </div> 
+</header>
+
+<div class="container">
+    <div class="card-filtros">
+        <div class="grid-filtros">
+            <div class="form-group">
+                <label>Data Inicial</label>
+                <input type="date" id="dataInicio">
+            </div>
+            <div class="form-group">
+                <label>Data Final</label>
+                <input type="date" id="dataFim">
+            </div>
+            <div class="form-group">
+                <label>Nº Transferência</label>
+                <input type="number" id="buscaTransf" placeholder="Ex: 12345">
+            </div>
+            <button class="btn-busca" id="btnFiltrar">PESQUISAR</button>
+        </div>
+    </div>
+
+    <div class="tabela-container">
+        <table id="tabelaOcorrencias">
+            <thead>
+                <tr>
+                    <th>DATA</th>
+                    <th>TRANSF.</th>
+                    <th>CENTRAL</th>
+                    <th>COLABORADOR</th>
+                    <th>QTD ITENS</th>
+                    <th>STATUS</th>
+                    <th>AÇÃO</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela">
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modalDetalhe" class="modal" onclick="if(event.target==this) this.style.display='none'">
+    <div class="modal-content">
+        <h3 style="color: var(--primary); margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px;">Detalhes da Ocorrência</h3>
+        <div id="conteudoDetalhe"></div>
+        <button class="btn-busca" style="width:100%; margin-top:20px;" onclick="document.getElementById('modalDetalhe').style.display='none'">FECHAR</button>
+    </div>
+</div>
+
+<script type="module" src="js/painel-astec.js"></script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Simonetti - Qualidade V2</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <style>
+        :root {
+            --primary: #b71c1c;
+            --secondary: #d32f2f;
+            --bg: #f5f5f5;
+            --glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding-bottom: 30px;
+            color: #333;
+        }
+
+        header {
+            background: var(--secondary);
+            color: white;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            align-items: center;
+            height: 60px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-user {
+            font-weight: bold;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .header-title {
+            text-align: center;
+            margin: 0;
+            font-size: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-actions {
+            text-align: right;
+        }
+
+        .container {
+            padding: 15px;
+            max-width: 1600px;
+            margin: auto;
+        }
+
+        .filter-bar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 160px 160px 1fr 120px;
+            gap: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            align-items: start;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .filter-group label {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .filter-group input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .selection-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 15px;
+            background: #fdfdfd;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .col-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .col-selection h4 {
+            margin: 0;
+            font-size: 12px;
+            color: #444;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 4px;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        .list-box {
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid #f0f0f0;
+            padding: 5px;
+            border-radius: 4px;
+            background: #fff;
+        }
+
+        .sub-group-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: #888;
+            margin: 8px 0 4px 0;
+            text-transform: uppercase;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            padding: 4px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+
+        .checkbox-item:hover {
+            background: #f0f0f0;
+        }
+
+        .btn-buscar {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            height: 100%;
+            transition: 0.3s;
+            box-shadow: 0 2px 5px rgba(183, 28, 28, 0.3);
+        }
+
+        .btn-buscar:hover {
+            background: #8e1616;
+            transform: translateY(-1px);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card-kpi {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 6px solid var(--primary);
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: 0.3s;
+        }
+
+        .card-kpi:hover {
+            transform: translateY(-3px);
+        }
+
+        .card-kpi span {
+            font-size: 12px;
+            color: #666;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .card-kpi h2 {
+            margin: 10px 0 0 0;
+            font-size: 24px;
+            color: #222;
+        }
+
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+        }
+
+        .card-chart {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-chart h3 {
+            font-size: 14px;
+            color: var(--primary);
+            margin: 0 0 15px 0;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .item-ranking {
+            padding: 10px 15px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: bold;
+            align-items: center;
+        }
+
+        /* MODAL */
+        #modalDetalhes {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-content {
+            background: white;
+            width: 95%;
+            max-width: 1000px;
+            max-height: 85vh;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            padding: 15px 25px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 25px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            background: #f8f8f8;
+            padding: 12px;
+            text-align: left;
+            font-size: 11px;
+            color: #777;
+            text-transform: uppercase;
+            border-bottom: 2px solid #eee;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+
+        .row-expedicao {
+            background: #fffcfc;
+        }
+
+        .btn-exp {
+            padding: 5px 10px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .exp-info {
+            padding: 10px;
+            background: #fff;
+            border: 1px dashed #ccc;
+            margin: 5px 0;
+            border-radius: 4px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 1000px) {
+            .filter-bar {
+                grid-template-columns: 1fr;
+            }
+
+            header {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .header-title {
+                display: none;
+            }
+
+            .dash-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .marquetodos-item {
+            background: #eef2f5;
+            border-bottom: 1px solid #ddd;
+            padding: 6px 8px !important;
+            margin-bottom: 4px;
+            font-size: 11px !important;
+            color: var(--primary);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <a href="relatorio-exp.html" style="color:white; text-decoration:none; font-size: 20px;">⬅️</a>
+            <div class="header-user" id="userName">👤 Carregando...</div>
+        </div>
+        <h1 class="header-title">Dashboard de Ocorrências</h1>
+        <div class="header-actions">
+            <button id="btnSair"
+                style="background:none; border:1px solid white; color:white; border-radius:6px; padding:6px 15px; cursor:pointer; font-weight:bold;">SAIR</button>
+        </div>
+    </header>
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label>Período Inicial</label>
+            <input type="date" id="dataInicio">
+        </div>
+        <div class="filter-group">
+            <label>Período Final</label>
+            <input type="date" id="dataFim">
+        </div>
+
+        <div class="selection-grid" style="grid-template-columns: 1fr 1fr 2fr;">
+            <!-- CENTRAL / DESTINO -->
+            <div class="col-selection">
+                <h4>CENTRAL / DESTINO</h4>
+                <label class="checkbox-item marquetodos-item">
+                    <input type="checkbox" id="marcarTodosCent" checked
+                        onchange="window.marcarTodos('check-cent', this.checked)">
+                    <b>MARCAR TODOS</b>
+                </label>
+                <div id="listaCentrais" class="list-box"></div>
+            </div>
+
+            <!-- CONFERENTES -->
+            <div class="col-selection">
+                <h4>CONFERENTES</h4>
+                <label class="checkbox-item marquetodos-item">
+                    <input type="checkbox" id="marcarTodosConf" checked
+                        onchange="window.marcarTodos('check-conf', this.checked)">
+                    <b>MARCAR TODOS</b>
+                </label>
+                <div id="listaConferentes" class="list-box"></div>
+            </div>
+
+            <!-- EQUIPE CARREGAMENTO (DIVIDIDA EM MEI E TERCEIRO) -->
+            <div class="col-selection">
+                <h4>EQUIPE CARREGAMENTO</h4>
+                <label class="checkbox-item marquetodos-item">
+                    <input type="checkbox" id="marcarTodosEqp" checked
+                        onchange="window.marcarTodos('check-eqp', this.checked)">
+                    <b>MARCAR TODOS</b>
+                </label>
+                <div class="eqp-subgrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                        <div class="sub-group-title">MEI</div>
+                        <div id="listaEquipeMei" class="list-box"></div>
+                    </div>
+                    <div>
+                        <div class="sub-group-title">TERCEIRO</div>
+                        <div id="listaEquipeTerceiro" class="list-box"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-buscar" id="btnFiltrar">GERAR DASHBOARD</button>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="card-kpi"><span>CUSTO DIVERGÊNCIA</span>
+            <h2 id="kpiCusto">R$ 0,00</h2>
+        </div>
+        <div class="card-kpi"><span>CARGAS AFETADAS</span>
+            <h2 id="kpiCargas">0</h2>
+        </div>
+        <div class="card-kpi"><span>ITENS GERAL</span>
+            <h2 id="kpiItens">0</h2>
+        </div>
+    </div>
+
+    <div class="dash-grid">
+        <div class="card-chart">
+            <h3>DIVERGÊNCIAS POR MOTIVO (%)</h3>
+            <div class="chart-wrapper"><canvas id="chartMotivos"></canvas></div>
+        </div>
+        <div class="card-chart">
+            <h3>CUSTO POR DESTINO</h3>
+            <div class="chart-wrapper"><canvas id="chartCentral"></canvas></div>
+        </div>
+
+        <!-- Equipe dividida em 2 tabelas/gráficos lado a lado -->
+        <div class="card-chart">
+            <h3>EQUIPE MEI (OCORRÊNCIAS)</h3>
+            <div class="chart-wrapper"><canvas id="chartCarregamentoMei"></canvas></div>
+        </div>
+        <div class="card-chart">
+            <h3>EQUIPE TERCEIROS (OCORRÊNCIAS)</h3>
+            <div class="chart-wrapper"><canvas id="chartCarregamentoTerceiro"></canvas></div>
+        </div>
+
+        <div class="card-chart">
+            <h3>RANKING PRODUTOS (QTD)</h3>
+            <div id="listaProdutos" style="overflow-y:auto; padding-right:10px; height:100%;"></div>
+        </div>
+        <div class="card-chart">
+            <h3>RANKING CONFERENTES</h3>
+            <div class="chart-wrapper"><canvas id="chartConferentes"></canvas></div>
+        </div>
+        <div class="card-chart">
+            <h3>PLACAS MAIS CRÍTICAS</h3>
+            <div class="chart-wrapper"><canvas id="chartPlaca"></canvas></div>
+        </div>
+    </div>
+    </div>
+
+    <!-- MODAL DETALHES -->
+    <div id="modalDetalhes">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitulo" style="margin:0; font-size:16px; text-transform:uppercase;">Detalhes</h3>
+                <button onclick="fecharModal()"
+                    style="background:none; border:none; color:white; font-size:28px; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <table>
+                    <thead id="cabecalhoTabela">
+                        <tr>
+                            <th>CÓDIGO</th>
+                            <th>DESCRIÇÃO + GRADE</th>
+                            <th>QTD TOTAL</th>
+                            <th style="text-align:right">DETALHES</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaItensCorpo"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/dashboard-avarias.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Expedições - Simonetti</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root { --primary: #d32f2f; --bg-body: #fdf2f2; --white: #fff; --text: #333; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); margin: 0; padding: 0; color: var(--text); }
+        
+        header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .btn-back { color: white; text-decoration: none; font-size: 20px; }
+        .btn-sair { background: rgba(255,255,255,0.2); border: 1px solid white; color: white; padding: 5px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        .container { padding: 20px; max-width: 1200px; margin: auto; }
+        .card { background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2 { color: var(--primary); margin-top: 0; font-size: 18px; border-bottom: 2px solid var(--bg-body); padding-bottom: 10px; }
+
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 12px; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        
+        .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-salvar { flex: 2; background: #2e7d32; color: white; border: none; padding: 15px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .btn-cancelar { flex: 1; background: #757575; color: white; border: none; padding: 15px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 16px; display: none; }
+
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .resumo-box { display: flex; gap: 15px; }
+        .resumo-item { background: #fff; padding: 10px 15px; border-radius: 8px; border-left: 4px solid var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .resumo-item span { display: block; font-size: 10px; color: #666; text-transform: uppercase; }
+        .resumo-item strong { font-size: 18px; color: var(--primary); }
+
+        .search-container { width: 100%; margin-top: 10px; }
+        #inputBusca { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; }
+        #inputBusca:focus { border-color: var(--primary); }
+
+        .export-btns { display: flex; gap: 5px; margin-bottom: 10px; }
+        .btn-export { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; color: white; }
+        .btn-excel { background: #1b5e20; }
+        .btn-pdf { background: #b71c1c; }
+
+        .table-wrapper { overflow-x: auto; background: white; border-radius: 8px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+        th { background: #f8f8f8; padding: 12px; text-align: left; font-size: 11px; color: #666; border-bottom: 2px solid #eee; text-transform: uppercase; cursor: pointer; user-select: none; }
+        td { padding: 10px; border-bottom: 1px solid #eee; font-size: 13px; }
+
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-align: center; display: inline-block; min-width: 80px; }
+        .status-criado { background: #bbdefb; color: #0d47a1; }
+        .status-separacao { background: #ffe0b2; color: #e65100; }
+        .status-conf-finalizada { background: #f3e5f5; color: #4a148c; }
+        .status-finalizado { background: #1b5e20; color: white; }
+
+        .tipo-CARRO { color: #4a148c; font-weight: bold; }
+        .tipo-TOCO { color: #fbc02d; font-weight: bold; }
+        .tipo-TRUCK { color: #03a9f4; font-weight: bold; }
+        .tipo-CARRETTA, .tipo-CARRETA { color: #1b5e20; font-weight: bold; }
+
+        .btn-acao { padding: 6px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; margin-right: 2px; }
+        .btn-edit { background: #90a4ae; color: white; }
+        .btn-del { background: #ffcdd2; color: #c62828; }
+        .b-sep { background: #ef6c00; color: white; }
+        .b-ok { background: #7b1fa2; color: white; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="header-left">
+        <a href="menu.html" class="btn-back">⬅️</a>
+        <span>Bem-vindo, <strong id="userName">...</strong></span>
+    </div>
+    <button class="btn-sair" id="btnSair">SAIR</button>
+</header>
+
+<div class="container">
+    <div class="card">
+        <h2 id="tituloForm">NOVA EXPEDIÇÃO</h2>
+        <form id="formExpedicao">
+            <input type="hidden" id="editId">
+            <div class="grid-form">
+                <div><label>Nº EXPEDIÇÃO</label><input type="text" id="codExp" placeholder="Ex: 92649" required></div>
+                <div><label>PLACA</label><input type="text" id="placa" list="listaPlacas" placeholder="Busque a placa..." required><datalist id="listaPlacas"></datalist></div>
+                <div><label>TIPO VEÍCULO</label><input type="text" id="tipoVeic" readonly style="background: #f9f9f9;"></div>
+                <div><label>BOX (Doca)</label><input type="text" id="boxExp" placeholder="Ex: 7D" style="text-transform: uppercase;" required></div>
+                <div><label>PESO (KG)</label><input type="text" id="pesoExp" placeholder="0,00" required></div>
+                <div><label>DESTINO</label><select id="destinoExp" required><option value="">Selecione...</option></select></div>
+                <div><label>CONFERENTE</label><select id="conferenteExp"><option value="">Selecione...</option></select></div>
+                <div><label>DATA</label><input type="date" id="dataExp" required></div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-salvar" id="btnSalvar">SALVAR EXPEDIÇÃO</button>
+                <button type="button" class="btn-cancelar" id="btnCancelar">CANCELAR</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="toolbar">
+        <div class="resumo-box">
+            <div class="resumo-item"><span>Total de Expedições</span><strong id="totalExp">0</strong></div>
+            <div class="resumo-item"><span>Total de Carros</span><strong id="totalCarros">0</strong></div>
+        </div>
+        <div style="display: flex; gap: 5px; align-items: flex-end;">
+            <div><label style="margin:0; font-size: 10px;">DE:</label><input type="date" id="filtroInicio" style="padding: 5px; width: 130px;"></div>
+            <div><label style="margin:0; font-size: 10px;">ATÉ:</label><input type="date" id="filtroFim" style="padding: 5px; width: 130px;"></div>
+            <button id="btnFiltrar" style="padding: 7px 15px; cursor:pointer; background: var(--primary); color:white; border:none; border-radius:4px;">BUSCAR</button>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <input type="text" id="inputBusca" placeholder="🔍 Buscar por Nº Expedição, Placa ou Destino...">
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 10px;">
+        <a href="atribuir-carregamento.html" style="background: #1976d2; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; font-weight: bold; font-size: 13px;">🚚 ATRIBUIR CARREGAMENTO</a>
+    </div>
+
+    <div class="export-btns" style="margin-top: 15px;">
+        <button onclick="exportarExcel()" class="btn-export btn-excel">📊 EXCEL</button>
+        <button onclick="exportarPDF()" class="btn-export btn-pdf">📄 PDF</button>
+    </div>
+
+    <div class="card">
+        <h2>HISTÓRICO DE EXPEDIÇÕES</h2>
+        <div class="table-wrapper">
+            <table id="tabelaExpedicoes">
+                <thead>
+                    <tr>
+                        <th onclick="ordenarTabela(0)">DATA</th>
+                        <th onclick="ordenarTabela(1)">EXPEDIÇÃO</th>
+                        <th onclick="ordenarTabela(2)">PLACA</th>
+                        <th onclick="ordenarTabela(3)">TIPO</th>
+                        <th onclick="ordenarTabela(4)">DESTINO</th>
+                        <th onclick="ordenarTabela(5)">BOX</th>
+                        <th onclick="ordenarTabela(6)">PESO</th>
+                        <th onclick="ordenarTabela(7)">CONFERENTE</th>
+                        <th onclick="ordenarTabela(8)">STATUS</th>
+                        <th>AÇÕES</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabela"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="js/cadastro-expedicao.js"></script>
+</body>
+</html>

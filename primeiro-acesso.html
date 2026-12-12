@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurar Perfil - Simonetti</title>
+    <style>
+        :root { --primary: #d32f2f; --bg-body: #fdf2f2; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg-body); padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 12px; max-width: 400px; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); margin-top: 0; text-align: center; text-transform: uppercase; font-size: 20px; }
+        p { text-align: center; color: #666; font-size: 14px; margin-bottom: 20px; }
+        label { display: block; margin-top: 15px; font-weight: bold; font-size: 13px; color: #444; }
+        input, select { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; background: #fafafa; }
+        input:focus, select:focus { border-color: var(--primary); outline: none; background: #fff; }
+        .btn-salvar { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; margin-top: 25px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; transition: 0.3s; }
+        .btn-salvar:hover { background: #b71c1c; transform: translateY(-1px); }
+        .btn-salvar:disabled { background: #ccc; cursor: not-allowed; }
+        #msgInfo { text-align: center; font-size: 11px; color: #888; margin-top: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Configuração de Acesso</h2>
+    <p>Defina seu perfil para liberar as permissões corretas.</p>
+    
+    <form id="formPerfil">
+        <label>Usuário</label>
+        <input type="text" id="nomeUser" placeholder="Ex: Douglas Brito" required>
+
+        <label>Nova Senha de Acesso</label>
+        <input type="password" id="novaSenha" placeholder="Mínimo 6 caracteres" required minlength="6">
+
+        <label>Tipo de Função (Nível de Acesso)</label>
+        <select id="funcaoUser" required>
+            <option value="" disabled selected>Selecione seu perfil...</option>
+            <option value="usuario">Usuário Central (Conferência / Destino)</option>
+            <option value="leitor">Leitor (Apenas Relatórios)</option>
+            <option value="colaborador">Auxiliar de Expedição</option>
+            <option value="astec">ASTEC (Consulta)</option>
+        </select>
+
+        <label>Vínculo / Central</label>
+        <select id="centralUser" required>
+            <option value="" disabled selected>Carregando centrais...</option>
+        </select>
+
+        <button type="submit" id="btnFinalizar" class="btn-salvar">FINALIZAR E ENTRAR</button>
+        <span id="msgInfo">Aguardando definição de perfil...</span>
+    </form>
+</div>
+
+<script type="module" src="js/primeiro-acesso.js"></script>
+</body>
+</html>
